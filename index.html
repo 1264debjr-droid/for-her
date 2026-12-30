@@ -135,7 +135,7 @@
   <div id="codeCard" title="нажми, чтобы скрыть">
     <div class="dots">
       <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-      <span class="title">ksusha_rose.py — main()</span>
+      <span class="title">heart_ksusha.py — main()</span>
     </div>
     <div><span class="kw">def</span> <span class="fn">love</span>(name=<span class="str">"Ксюша"</span>):</div>
     <div>&nbsp;&nbsp;<span class="kw">return</span> f<span class="str">"люблю тебя, любимая {name}"</span></div>
@@ -159,70 +159,32 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
-// Собираем плотную 3D-розу (бутон + стебель + 2 листика)
+// Объёмное 3D-сердце из символов
 const points = [];
 let chIdx = 0;
+const TOTAL = 1900;
 
-// 1) Бутон розы (спиральные лепестки)
-const N_PETALS = 1600;
-for (let i = 0; i < N_PETALS; i++) {
-  const t = i / N_PETALS;
-  const theta = i * 2.3999632; // золотой угол
-  const rBase = Math.pow(t, 0.72) * 0.92;
-  const petalWave = 0.16 * Math.pow(t, 0.8) * Math.cos(theta * 5.0 + t * 8.0);
-  const r = rBase + petalWave;
+for (let i = 0; i < TOTAL; i++) {
+  const t = Math.random() * Math.PI * 2;
+  // Объёмная оболочка и лёгкое заполнение внутри
+  const shell = Math.pow(Math.random(), 0.22);
+  const hx = 16 * Math.pow(Math.sin(t), 3);
+  const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+  const thickness = (Math.random() * 2 - 1) * (5.2 * (0.35 + 0.65 * Math.abs(Math.sin(t))));
 
-  const x = Math.cos(theta) * r;
-  const z = Math.sin(theta) * r;
-  const y = -0.55 + Math.pow(t, 1.35) * 0.58 - 0.14 * Math.abs(Math.sin(theta * 2.5)) * t;
+  const x = (hx * shell) / 16;
+  const y = (hy * shell) / 16 + 0.12;
+  const z = (thickness * shell) / 16;
+  const edge = Math.min(1, Math.hypot(x, y) / 1.15);
 
   points.push({
-    x, y, z,
-    kind: "rose",
-    t,
+    x, y, z, edge,
     ch: PHRASE[chIdx++ % PHRASE.length],
     phase: Math.random() * Math.PI * 2
   });
 }
 
-// 2) Стебель
-for (let i = 0; i < 120; i++) {
-  const s = i / 119;
-  const y = 0.05 + s * 1.15;
-  const x = Math.sin(s * 2.6) * 0.06;
-  const z = Math.cos(s * 1.8) * 0.03;
-  points.push({
-    x, y, z,
-    kind: "stem",
-    t: s,
-    ch: "|",
-    phase: Math.random() * Math.PI * 2
-  });
-}
-
-// 3) Два листика
-function addLeaf(side, yOffset) {
-  for (let i = 0; i < 140; i++) {
-    const u = i / 139;
-    const len = 0.52 * u;
-    const width = Math.sin(u * Math.PI) * 0.16;
-    const jitter = ((i % 7) / 6 - 0.5) * 2;
-    const x = side * (0.04 + len);
-    const y = yOffset - len * 0.28 + jitter * width * 0.6;
-    const z = jitter * width * 0.5;
-    points.push({
-      x, y, z,
-      kind: "leaf",
-      t: u,
-      ch: "*",
-      phase: Math.random() * Math.PI * 2
-    });
-  }
-}
-addLeaf(-1, 0.55);
-addLeaf(1, 0.72);
-
-// Искры
+// Искры на фоне
 const sparks = Array.from({ length: 55 }, () => ({
   x: Math.random(),
   y: Math.random(),
@@ -234,14 +196,14 @@ const sparks = Array.from({ length: 55 }, () => ({
 let started = false;
 let startTime = 0;
 let rotY = 0, targetRotY = 0;
-let rotX = -0.28, targetRotX = -0.28;
+let rotX = 0, targetRotX = 0;
 let dragging = false, lastX = 0, lastY = 0;
 
 canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
 window.addEventListener("pointermove", e => {
   if (!dragging) return;
   targetRotY += (e.clientX - lastX) * 0.008;
-  targetRotX = Math.max(-0.95, Math.min(0.45, targetRotX + (e.clientY - lastY) * 0.006));
+  targetRotX = Math.max(-0.75, Math.min(0.75, targetRotX + (e.clientY - lastY) * 0.006));
   lastX = e.clientX; lastY = e.clientY;
 });
 window.addEventListener("pointerup", () => { dragging = false; });
@@ -264,7 +226,7 @@ document.getElementById("openBtn").addEventListener("click", () => {
   document.getElementById("intro").classList.add("hidden");
   document.getElementById("topLabel").classList.add("visible");
   document.getElementById("codeCard").classList.add("visible");
-  setTimeout(() => typeCaption(BOTTOM_TEXT), 1100);
+  setTimeout(() => typeCaption(BOTTOM_TEXT), 1000);
 });
 
 document.getElementById("codeCard").addEventListener("click", e => {
@@ -273,25 +235,24 @@ document.getElementById("codeCard").addEventListener("click", e => {
 
 function render(now) {
   const t = started ? (now - startTime) / 1000 : 0;
-  const bloom = started ? Math.min(1, t / 2.6) : 0.25;
+  const bloom = started ? Math.min(1, t / 1.8) : 0.35;
   const ease = 1 - Math.pow(1 - bloom, 3);
+  const pulse = started ? 1 + 0.055 * Math.sin(t * 3.4) : 1;
 
-  ctx.fillStyle = "rgba(5, 2, 7, 0.55)";
+  ctx.fillStyle = "rgba(5, 2, 7, 0.52)";
   ctx.fillRect(0, 0, W, H);
 
   const cx = W * 0.5;
-  const cy = H * 0.43;
-  const scale = Math.min(W, H) * 0.36;
+  const cy = H * 0.45;
+  const scale = Math.min(W, H) * 0.33 * pulse;
 
-  // Свечение за бутоном
-  const bg = ctx.createRadialGradient(cx, cy - 30, 0, cx, cy - 30, scale * 1.15);
-  bg.addColorStop(0, "rgba(255, 40, 115, 0.22)");
-  bg.addColorStop(0.55, "rgba(130, 20, 95, 0.08)");
+  const bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, scale * 1.35);
+  bg.addColorStop(0, "rgba(255, 45, 120, 0.25)");
+  bg.addColorStop(0.55, "rgba(140, 20, 100, 0.09)");
   bg.addColorStop(1, "rgba(5, 2, 7, 0)");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Пыльца
   for (const s of sparks) {
     s.y -= s.speed * 0.016;
     if (s.y < -0.02) { s.y = 1.02; s.x = Math.random(); }
@@ -301,7 +262,7 @@ function render(now) {
     ctx.fill();
   }
 
-  if (!dragging) targetRotY += 0.0055;
+  if (!dragging) targetRotY += 0.0065;
   rotY += (targetRotY - rotY) * 0.08;
   rotX += (targetRotX - rotX) * 0.08;
 
@@ -310,9 +271,9 @@ function render(now) {
 
   const projected = [];
   for (const p of points) {
-    const grow = p.kind === "rose" ? (0.25 + 0.75 * ease) : ease;
+    const grow = 0.2 + 0.8 * ease;
     const x0 = p.x * grow;
-    const y0 = p.y * grow + Math.sin(t * 1.5 + p.phase) * 0.008;
+    const y0 = p.y * grow + Math.sin(t * 1.6 + p.phase) * 0.006;
     const z0 = p.z * grow;
 
     const x1 = x0 * cosY - z0 * sinY;
@@ -320,7 +281,7 @@ function render(now) {
     const y2 = y0 * cosX - z1 * sinX;
     const z2 = y0 * sinX + z1 * cosX;
 
-    const persp = 3.1 / (3.1 + z2);
+    const persp = 3.2 / (3.2 + z2);
     projected.push({
       sx: cx + x1 * scale * persp,
       sy: cy + y2 * scale * persp,
@@ -336,27 +297,19 @@ function render(now) {
 
   for (const item of projected) {
     const { sx, sy, persp, p } = item;
-    if (p.kind === "rose") {
-      const size = Math.max(8, Math.round(12 * persp));
-      ctx.font = `700 ${size}px ui-monospace, Consolas, monospace`;
-      const r = 255;
-      const g = Math.round(45 + 145 * (1 - p.t));
-      const b = Math.round(115 + 95 * p.t);
-      const a = Math.min(1, (0.45 + 0.55 * persp) * ease);
-      ctx.shadowColor = `rgba(${r}, ${g}, ${b}, 0.75)`;
-      ctx.shadowBlur = p.t < 0.35 ? 10 : 4;
-      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a})`;
-      ctx.fillText(p.ch, sx, sy);
-    } else {
-      const size = Math.max(9, Math.round(11 * persp));
-      ctx.font = `700 ${size}px ui-monospace, Consolas, monospace`;
-      ctx.shadowColor = "rgba(80, 220, 140, 0.55)";
-      ctx.shadowBlur = 5;
-      ctx.fillStyle = p.kind === "stem"
-        ? `rgba(80, 210, 130, ${0.8 * ease})`
-        : `rgba(110, 240, 160, ${0.85 * ease})`;
-      ctx.fillText(p.ch, sx, sy);
-    }
+    const size = Math.max(8, Math.round(12.5 * persp));
+    ctx.font = `700 ${size}px ui-monospace, Consolas, monospace`;
+
+    const depth = Math.max(0, Math.min(1, (item.z + 0.45) / 0.9));
+    const r = 255;
+    const g = Math.round(32 + 125 * depth * (1 - p.edge * 0.4));
+    const b = Math.round(105 + 100 * p.edge);
+    const a = Math.min(1, (0.35 + 0.65 * depth) * ease);
+
+    ctx.shadowColor = `rgba(${r}, ${g}, ${b}, 0.78)`;
+    ctx.shadowBlur = depth > 0.65 ? 10 : 4;
+    ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a})`;
+    ctx.fillText(p.ch, sx, sy);
   }
   ctx.shadowBlur = 0;
 
